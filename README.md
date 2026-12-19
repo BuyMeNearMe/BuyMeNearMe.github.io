@@ -1,1 +1,5 @@
-# BuyMeNearMe.github.io
+# BuyMe NearMe
+
+מפה לא רשמית של בתי העסק שמכבדים כרטיסי BUYME, לפי סוג הכרטיס, עם מיון לפי מרחק מהמשתמש.
+
+האתר אינו קשור ל-BUYME. רשימות העסקים נלקחות מהאתר של BUYME ומתעדכנות ב-1 לכל חודש. נתוני מפה © OpenStreetMap contributors.
