@@ -880,7 +880,7 @@ const gmq=q=>`https://www.google.com/maps/search/?api=1&query=${encodeURICompone
 const match=r=>{
   if(card&&!r.cs.includes(card))return false;
   if(cat&&!r.c.includes(cat))return false;
-  const q=$('q').value.trim().toLowerCase(); if(q&&!(r.t+' '+r.s+' '+r.g+' '+r.c.join(' ')).toLowerCase().includes(q))return false;
+  const nz=x=>x.toLowerCase().replace(/[\'"`׳״’‘]/g,'');const q=nz($('q').value.trim()); if(q&&!nz(r.t+' '+r.s+' '+r.g+' '+r.c.join(' ')).includes(q))return false;
   return true;
 };
 let markers=new Map(),cur=[];
@@ -891,7 +891,7 @@ const render=()=>{
   cluster.clearLayers(); markers.clear();
   const dup=new Map();const ms=parts.map.map(r=>{const k=r.lat.toFixed(5)+','+r.lng.toFixed(5),j=dup.get(k)||0;dup.set(k,j+1);const a=j*2.4,o=j?0.00011*(1+j/6):0;const m=L.marker([r.lat+o*Math.cos(a),r.lng+o*1.2*Math.sin(a)],{icon:pinIcon(r.pr!=='exact')}).bindPopup(()=>popup(r),{maxWidth:280});if(HOVER)m.bindTooltip(`${esc(r.t)}<br><small>${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).slice(0,2).join(' · ')||r.g)}</small>`,{direction:'top',offset:[0,-9],className:'tt',opacity:1});markers.set(r.id,m);return m});
   cluster.addLayers(ms);
-  cur=parts[tab].slice();
+  if($('q').value.trim()&&!parts[tab].length){const t2=['map','chain','online'].find(k=>parts[k].length);if(t2){tab=t2;['map','chain','online'].forEach(x=>$('t-'+x).setAttribute('aria-selected',x===tab))}}cur=parts[tab].slice();
   if(nearPt&&tab==='map'){cur.forEach(r=>r.d=km(nearPt[0],nearPt[1],r.lat,r.lng));cur.sort((a,b)=>a.d-b.d)}else cur.sort((a,b)=>a.t.localeCompare(b.t,'he'));
   drawList();
 };
