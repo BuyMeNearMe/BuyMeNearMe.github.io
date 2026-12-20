@@ -871,7 +871,7 @@ const popup=r=>{
   const addr=r.g, gm=gmq(r.t+' '+addr);
   const wz=`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`;
   const links=[`<a href="${esc(wz)}" target="_blank" rel="noopener">Waze</a>`,`<a href="${esc(gm)}" target="_blank" rel="noopener">Google Maps</a>`];
-  return `<div class="pp"><h4>${esc(r.t)}</h4>${r.s?`<div class="m">${esc(r.s)}</div>`:''}<div>${esc(addr)}</div>${r.p?`<div>טלפון: ${esc(r.p)}</div>`:''}<div class="m">${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).join(' · '))}</div>${r.pr!=='exact'?'<div class="ap">מיקום משוער: הכתובת זוהתה ברמת עיר או אזור</div>':''}<div class="ln">${links.join('')}</div></div>`;
+  return `<div class="pp"><h4>${esc(r.t)}</h4>${r.s?`<div class="m">${esc(r.s)}</div>`:''}<div>${esc(addr)}</div>${r.p?`<div>טלפון: ${esc(r.p)}</div>`:''}<div class="m">${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).join(' · '))}</div>${r.bb?'<div class="ap">סניף מכבד לפי רשימת הסניפים של BUYME</div>':''}${r.pr!=='exact'?'<div class="ap">מיקום משוער: הכתובת זוהתה ברמת עיר או אזור</div>':''}<div class="ln">${links.join('')}</div></div>`;
 };
 const km=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,x=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const kind=r=>r.lat!=null?'map':(r.o&&!r.u&&!r.g)?'online':'chain';
@@ -889,7 +889,7 @@ const render=()=>{
   f.forEach(r=>parts[kind(r)].push(r));
   for(const k in parts)$('n-'+k).textContent=parts[k].length;
   cluster.clearLayers(); markers.clear();
-  const dup=new Map();const ms=parts.map.map(r=>{const k=r.lat.toFixed(5)+','+r.lng.toFixed(5),j=dup.get(k)||0;dup.set(k,j+1);const a=j*2.4,o=j?0.00011*(1+j/6):0;const m=L.marker([r.lat+o*Math.cos(a),r.lng+o*1.2*Math.sin(a)],{icon:pinIcon(r.pr!=='exact')}).bindPopup(()=>popup(r),{maxWidth:280});if(HOVER)m.bindTooltip(`${esc(r.t)}<br><small>${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).slice(0,2).join(' · ')||r.g)}</small>`,{direction:'top',offset:[0,-9],className:'tt',opacity:1});markers.set(r.id,m);return m});
+  const dup=new Map();const ms=parts.map.map(r=>{const k=r.lat.toFixed(5)+','+r.lng.toFixed(5),j=dup.get(k)||0;dup.set(k,j+1);const a=j*2.4,o=j?0.00011*(1+j/6):0;const m=L.marker([r.lat+o*Math.cos(a),r.lng+o*1.2*Math.sin(a)],{icon:pinIcon(r.pr!=='exact')}).bindPopup(()=>popup(r),{maxWidth:280});if(HOVER)m.bindTooltip(`${esc(r.t)}<br><small>${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).slice(0,2).join(' · ')||r.g)}</small>`,{direction:'top',offset:[0,-9],className:'tt',opacity:1});markers.set(String(r.id),m);return m});
   cluster.addLayers(ms);
   if($('q').value.trim()&&!parts[tab].length){const t2=['map','chain','online'].find(k=>parts[k].length);if(t2){tab=t2;['map','chain','online'].forEach(x=>$('t-'+x).setAttribute('aria-selected',x===tab))}}cur=parts[tab].slice();
   if(nearPt&&tab==='map'){cur.forEach(r=>r.d=km(nearPt[0],nearPt[1],r.lat,r.lng));cur.sort((a,b)=>a.d-b.d)}else cur.sort((a,b)=>a.t.localeCompare(b.t,'he'));
@@ -908,7 +908,7 @@ const drawList=()=>{
   }).join('')+(cur.length>shown?`<button class="more" id="more">עוד ${cur.length-shown} עסקים</button>`:'')+(tab==='map'?`<div class="note">נקודה מקווקוות = מיקום משוער. אפליקציה לא רשמית; הנתונים מאתר BUYME ומתעדכנים ב-1 לכל חודש (עדכון אחרון: ${esc(UPD)}). כדאי לוודא מול בית העסק לפני הגעה.</div>`:'');
   const mo=$('more'); if(mo)mo.onclick=()=>{shown+=150;drawList()};
 };
-$('list').addEventListener('click',e=>{if(e.target.closest('a'))return;const it=e.target.closest('.it');if(!it||tab!=='map')return;const m=markers.get(+it.dataset.id);if(!m)return;cluster.zoomToShowLayer(m,()=>m.openPopup());if(innerWidth<=820)$('map').scrollIntoView({behavior:'smooth',block:'start'})});
+$('list').addEventListener('click',e=>{if(e.target.closest('a'))return;const it=e.target.closest('.it');if(!it||tab!=='map')return;const m=markers.get(it.dataset.id);if(!m)return;cluster.zoomToShowLayer(m,()=>m.openPopup());if(innerWidth<=820)$('map').scrollIntoView({behavior:'smooth',block:'start'})});
 $('list').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 let UPD='';
 const store=(k,v)=>{try{v===undefined?0:localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
@@ -947,8 +947,8 @@ Promise.all([fetch('outline.json').then(r=>r.json()),fetch('data.json').then(r=>
   fetch('basemap.json').then(r=>r.json()).then(bm=>{PL=bm.places;drawRoads(bm);showPlaces();fillWhere();const rd=()=>drawRoads(bm);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rd);new MutationObserver(rd).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}).catch(()=>{});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>drawOutline(o));
   new MutationObserver(()=>drawOutline(o)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  D=d.items;D.forEach(r=>{r.s=r.s||'';r.cs=r.cs||[]});CARDS=d.cards;UPD=(d.updated||'').split('-').reverse().join('.');
-  $('grid').innerHTML=CARDS.map(c=>{const n=D.filter(r=>r.cs.includes(c.id)),m=n.filter(r=>r.lat!=null).length;return `<button class="cd" data-id="${c.id}"><b>${esc(c.n)}</b><span>${esc(c.d)}</span><i>${m} על המפה · ${n.length} בסך הכול</i></button>`}).join('');
+  D=[];d.items.forEach(r=>{r.s=r.s||'';r.cs=r.cs||[];if(r.br&&r.br.length)r.br.forEach((b,k)=>D.push({...r,id:r.id+'-'+k,base:r.id,s:b[0]&&b[0]!==r.t?b[0]:'',g:b[1],lat:b[2],lng:b[3],pr:b[4],br:null,bb:1}));else D.push(r)});CARDS=d.cards;UPD=(d.updated||'').split('-').reverse().join('.');
+  $('grid').innerHTML=CARDS.map(c=>{const n0=D.filter(r=>r.cs.includes(c.id)),n=[...new Set(n0.map(r=>r.base||r.id))],m=new Set(n0.filter(r=>r.lat!=null).map(r=>r.base||r.id)).size;return `<button class="cd" data-id="${c.id}"><b>${esc(c.n)}</b><span>${esc(c.d)}</span><i>${m} על המפה · ${n.length} בסך הכול</i></button>`}).join('');
   $('disc').textContent+=` עדכון אחרון: ${UPD}.`;
   const cats=[...new Set(D.flatMap(r=>r.c))].filter(c=>!/חדש על המדף|אל תפספסו/.test(c));
   $('chips').innerHTML=['',...cats].map(c=>`<button aria-pressed="${c===''}" data-c="${esc(c)}">${c?esc(c):'הכול'}</button>`).join('');
