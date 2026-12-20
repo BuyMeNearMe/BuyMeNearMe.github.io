@@ -82,7 +82,7 @@
 
 .leaflet-container img.leaflet-tile {
 	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
-	mix-blend-mode: plus-lighter;
+	
 }
 
 .leaflet-container.leaflet-touch-zoom {
@@ -752,7 +752,7 @@ aside{border-inline-start:1px solid var(--line);display:grid;grid-template-rows:
 .cl{background:var(--pin);color:#fff;border:3px solid color-mix(in srgb,var(--pin) 35%,#fff);border-radius:50%;display:grid;place-items:center;font:700 13px Rubik,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .cityl{font:600 12.5px Assistant,sans-serif;color:var(--city);white-space:nowrap;text-shadow:0 0 3px var(--land),0 0 3px var(--land),0 0 2px var(--land);pointer-events:none;transform:translate(-50%,-50%)}
 .cityl.big{font:700 14px Rubik,sans-serif}
-.leaflet-container{background:var(--sea);font-family:Assistant,sans-serif}
+.leaflet-container{background:var(--land);font-family:Assistant,sans-serif}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .leaflet-popup-content{margin:12px 14px;direction:rtl;text-align:right;font:14px/1.45 Assistant,sans-serif;min-width:200px}
 .pp h4{margin:0 0 2px;font:700 16px Rubik,sans-serif}
@@ -832,12 +832,15 @@ const drawOutline=o=>{return;
   const il=L.geoJSON(o.il,{style:{color:css('--coast'),weight:1.2,fillColor:css('--land'),fillOpacity:1},interactive:false}).addTo(map);
   outlineLayers=[nb,il];
 };
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const OSMA='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+let tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:19,attribution:OSMA}).addTo(map),tErr=0,tOk=0;
+tl.on('tileload',()=>tOk++);
+tl.on('tileerror',()=>{if(++tErr>=3&&tOk<3&&!tl._alt){tl.remove();tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:OSMA+' &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);tl._alt=1}});
 const cityLayer=L.layerGroup();
 CITIES.forEach(([n,la,lo,b])=>{const m=L.marker([la,lo],{interactive:false,keyboard:false,icon:L.divIcon({className:'',html:`<div class="cityl${b?' big':''}">${esc(n)}</div>`,iconSize:[0,0]})});m._big=b;cityLayer.addLayer(m)});
 const cityVis=()=>{const z=map.getZoom();cityLayer.eachLayer(m=>{const el=m.getElement();if(el)el.style.display=(m._big||z>=9)&&z<14?'':'none'})};
 map.on('zoomend',cityVis);
-const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:44,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?30:n<50?36:n<200?44:52;return L.divIcon({className:'',html:`<div class="cl" style="width:${s}px;height:${s}px">${n}</div>`,iconSize:[s,s]})}}).addTo(map);
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:44,spiderfyOnMaxZoom:true,disableClusteringAtZoom:17,iconCreateFunction:c=>{const n=c.getChildCount(),s=n<10?30:n<50?36:n<200?44:52;return L.divIcon({className:'',html:`<div class="cl" style="width:${s}px;height:${s}px">${n}</div>`,iconSize:[s,s]})}}).addTo(map);
 const HOVER=matchMedia('(hover: hover) and (pointer: fine)').matches;
 if(HOVER){cluster.on('clustermouseover',e=>{e.layer.bindTooltip(`${e.layer.getChildCount()} עסקים כאן<br><small>לחצו כדי להתקרב</small>`,{direction:'top',offset:[0,-14],className:'tt',opacity:1}).openTooltip()});cluster.on('clustermouseout',e=>e.layer.closeTooltip())}
 const roadR=L.canvas({padding:.4});
@@ -886,7 +889,7 @@ const render=()=>{
   f.forEach(r=>parts[kind(r)].push(r));
   for(const k in parts)$('n-'+k).textContent=parts[k].length;
   cluster.clearLayers(); markers.clear();
-  const ms=parts.map.map(r=>{const m=L.marker([r.lat,r.lng],{icon:pinIcon(r.pr!=='exact')}).bindPopup(()=>popup(r),{maxWidth:280});if(HOVER)m.bindTooltip(`${esc(r.t)}<br><small>${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).slice(0,2).join(' · ')||r.g)}</small>`,{direction:'top',offset:[0,-9],className:'tt',opacity:1});markers.set(r.id,m);return m});
+  const dup=new Map();const ms=parts.map.map(r=>{const k=r.lat.toFixed(5)+','+r.lng.toFixed(5),j=dup.get(k)||0;dup.set(k,j+1);const a=j*2.4,o=j?0.00011*(1+j/6):0;const m=L.marker([r.lat+o*Math.cos(a),r.lng+o*1.2*Math.sin(a)],{icon:pinIcon(r.pr!=='exact')}).bindPopup(()=>popup(r),{maxWidth:280});if(HOVER)m.bindTooltip(`${esc(r.t)}<br><small>${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).slice(0,2).join(' · ')||r.g)}</small>`,{direction:'top',offset:[0,-9],className:'tt',opacity:1});markers.set(r.id,m);return m});
   cluster.addLayers(ms);
   cur=parts[tab].slice();
   if(nearPt&&tab==='map'){cur.forEach(r=>r.d=km(nearPt[0],nearPt[1],r.lat,r.lng));cur.sort((a,b)=>a.d-b.d)}else cur.sort((a,b)=>a.t.localeCompare(b.t,'he'));
