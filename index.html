@@ -777,6 +777,10 @@ aside{border-inline-start:1px solid var(--line);display:grid;grid-template-rows:
 .hint[hidden]{display:none}
 .me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 7px rgba(26,115,232,.25),0 1px 3px rgba(0,0,0,.4)}
 .mw #map{position:absolute;inset:0}
+.topbar{position:fixed;z-index:1500;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);display:flex;gap:6px;direction:rtl}
+.topbar[hidden]{display:none}
+.topbar button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px Rubik,Assistant,sans-serif;border-radius:999px;padding:9px 16px;min-height:44px;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer;white-space:nowrap}
+.topbar button small{font:600 13px Assistant,sans-serif;color:var(--pin);margin-inline-start:6px}
 @media(max-width:820px){.app{height:auto;min-height:100%}.main{grid-template-columns:1fr}.mw{height:58svh;min-height:340px}aside{border-inline-start:0;border-top:1px solid var(--line)}#list{overflow:visible}select{flex:1 1 140px}}
 </style>
 
@@ -914,7 +918,7 @@ let UPD='';
 const store=(k,v)=>{try{v===undefined?0:localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
 const openPicker=()=>{const last=+store('bnm-card')||0;[...$('grid').children].forEach(b=>b.classList.toggle('last',+b.dataset.id===last));$('picker').hidden=false;$('picker').scrollTop=0;const f=$('grid').querySelector('.last')||$('grid').firstElementChild;if(f)f.focus({preventScroll:true})};
 const pickCard=(id,fromHash)=>{const c=CARDS.find(x=>x.id===id);if(!c)return false;card=id;$('cardname').textContent=c.n;store('bnm-card',String(id));if(!fromHash&&location.hash!=='#c'+id)history.replaceState(null,'','#c'+id);$('picker').hidden=true;shown=150;render();if(!gpsAsked&&!mePt)gps(true);setTimeout(()=>map.invalidateSize(),0);return true};
-$('cardbtn').onclick=openPicker;
+$('cardbtn').onclick=openPicker;{const tb=document.createElement('div');tb.className='topbar';tb.hidden=true;tb.innerHTML='<button type="button" id="tbcard"></button><button type="button" id="tbup">↑ למעלה</button>';document.body.appendChild(tb);$('tbcard').onclick=()=>{scrollTo(0,0);openPicker()};$('tbup').onclick=()=>scrollTo({top:0,behavior:'smooth'});const hd=document.querySelector('header');new IntersectionObserver(es=>{const v=es[0].isIntersecting;tb.hidden=v||!$('picker').hidden;if(!v){$('tbcard').innerHTML='';$('tbcard').append($('cardname').textContent);const sm=document.createElement('small');sm.textContent='החלפת כרטיס';$('tbcard').append(sm)}}).observe(hd);new MutationObserver(()=>{if(!$('picker').hidden)tb.hidden=true}).observe($('picker'),{attributes:true,attributeFilter:['hidden']})}
 $('grid').onclick=e=>{const b=e.target.closest('.cd');if(b)pickCard(+b.dataset.id)};
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#c(\d+)$/);if(m)pickCard(+m[1],true)});
 ['map','chain','online'].forEach(t=>$('t-'+t).onclick=()=>{tab=t;['map','chain','online'].forEach(x=>$('t-'+x).setAttribute('aria-selected',x===t));shown=150;render()});
