@@ -875,7 +875,7 @@ const popup=r=>{
   const addr=r.g, gm=gmq(r.t+' '+addr);
   const wz=`https://waze.com/ul?ll=${r.lat},${r.lng}&navigate=yes`;
   const links=[`<a href="${esc(wz)}" target="_blank" rel="noopener">Waze</a>`,`<a href="${esc(gm)}" target="_blank" rel="noopener">Google Maps</a>`];
-  return `<div class="pp"><h4>${esc(r.t)}</h4>${r.s?`<div class="m">${esc(r.s)}</div>`:''}<div>${esc(addr)}</div>${r.p?`<div>טלפון: ${esc(r.p)}</div>`:''}<div class="m">${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).join(' · '))}</div>${r.bb?'<div class="ap">סניף מכבד לפי רשימת הסניפים של BUYME</div>':''}${r.pr!=='exact'?'<div class="ap">מיקום משוער: הכתובת זוהתה ברמת עיר או אזור</div>':''}<div class="ln">${links.join('')}</div></div>`;
+  return `<div class="pp"><h4>${esc(r.t)}</h4>${r.s?`<div class="m">${esc(r.s)}</div>`:''}<div>${esc(addr)}</div>${r.p?`<div>טלפון: ${esc(r.p)}</div>`:''}<div class="m">${esc(r.c.filter(x=>!/חדש על המדף|אל תפספסו/.test(x)).join(' · '))}</div>${r.bb?(r.src==='site'?'<div class="ap">סניף לפי אתר הרשת. כדאי לוודא מול הסניף שהוא מכבד BUYME</div>':'<div class="ap">סניף מכבד לפי רשימת הסניפים של BUYME</div>'):''}${r.pr!=='exact'?'<div class="ap">מיקום משוער: הכתובת זוהתה ברמת עיר או אזור</div>':''}<div class="ln">${links.join('')}</div></div>`;
 };
 const km=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,x=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const kind=r=>r.lat!=null?'map':(r.o&&!r.u&&!r.g)?'online':'chain';
@@ -889,7 +889,7 @@ const match=r=>{
 };
 let markers=new Map(),cur=[];
 const render=()=>{
-  const f=D.filter(match), parts={map:[],chain:[],online:[]};
+  const sk=new Set(),f=D.filter(match).filter(r=>{if(!r.bb)return true;const k=r.lat.toFixed(4)+','+r.lng.toFixed(4)+'|'+r.g;if(sk.has(k))return false;sk.add(k);return true}), parts={map:[],chain:[],online:[]};
   f.forEach(r=>parts[kind(r)].push(r));
   for(const k in parts)$('n-'+k).textContent=parts[k].length;
   cluster.clearLayers(); markers.clear();
@@ -951,7 +951,7 @@ Promise.all([fetch('outline.json').then(r=>r.json()),fetch('data.json').then(r=>
   fetch('basemap.json').then(r=>r.json()).then(bm=>{PL=bm.places;drawRoads(bm);showPlaces();fillWhere();const rd=()=>drawRoads(bm);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rd);new MutationObserver(rd).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']})}).catch(()=>{});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>drawOutline(o));
   new MutationObserver(()=>drawOutline(o)).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  D=[];d.items.forEach(r=>{r.s=r.s||'';r.cs=r.cs||[];if(r.br&&r.br.length)r.br.forEach((b,k)=>D.push({...r,id:r.id+'-'+k,base:r.id,s:b[0]&&b[0]!==r.t?b[0]:'',g:b[1],lat:b[2],lng:b[3],pr:b[4],br:null,bb:1}));else D.push(r)});CARDS=d.cards;UPD=(d.updated||'').split('-').reverse().join('.');
+  D=[];d.items.forEach(r=>{r.s=r.s||'';r.cs=r.cs||[];if(r.br&&r.br.length)r.br.forEach((b,k)=>D.push({...r,id:r.id+'-'+k,base:r.id,s:b[0]&&b[0]!==r.t?b[0]:'',g:b[1],lat:b[2],lng:b[3],pr:b[4],br:null,bb:1,src:b[5]||''}));else D.push(r)});CARDS=d.cards;UPD=(d.updated||'').split('-').reverse().join('.');
   $('grid').innerHTML=CARDS.map(c=>{const n0=D.filter(r=>r.cs.includes(c.id)),n=[...new Set(n0.map(r=>r.base||r.id))],m=new Set(n0.filter(r=>r.lat!=null).map(r=>r.base||r.id)).size;return `<button class="cd" data-id="${c.id}"><b>${esc(c.n)}</b><span>${esc(c.d)}</span><i>${m} על המפה · ${n.length} בסך הכול</i></button>`}).join('');
   $('disc').textContent+=` עדכון אחרון: ${UPD}.`;
   const cats=[...new Set(D.flatMap(r=>r.c))].filter(c=>!/חדש על המדף|אל תפספסו/.test(c));
